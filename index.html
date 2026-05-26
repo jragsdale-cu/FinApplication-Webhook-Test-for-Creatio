@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinApplication Webhook Test — ISCU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --primary: #1a5632;
+      --primary-hover: #143f26;
+      --text: #1e1e1e;
+      --text-muted: #5a5f6b;
+      --border: #d4d7de;
+      --border-focus: #2c8c50;
+      --input-bg: #fafbfc;
+      --error: #c0392b;
+      --success-bg: #e8f5e9;
+      --success-border: #2c8c50;
+      --radius: 8px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 40px 16px;
+    }
+
+    .page-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .form-side { grid-column: 1; }
+    .debug-side { grid-column: 2; position: sticky; top: 40px; align-self: start; }
+
+    .form-header { margin-bottom: 24px; }
+    .form-header h1 { font-size: 20px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .form-header p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+    .form-card, .debug-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .debug-card h2 { font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 12px; }
+
+    .field { margin-bottom: 16px; }
+    .field:last-of-type { margin-bottom: 24px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .field label .req { color: var(--error); margin-left: 2px; }
+    .field label .code { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); font-weight: 400; }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      transition: border-color 0.15s ease;
+      outline: none;
+    }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--border-focus);
+      background: #fff;
+    }
+
+    .field textarea { resize: vertical; min-height: 60px; }
+
+    .field select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%235a5f6b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+    }
+
+    .row { display: flex; gap: 12px; }
+    .row .field { flex: 1; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      margin: 20px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--primary);
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      background: var(--primary);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-submit:hover { background: var(--primary-hover); }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+    .btn-secondary {
+      flex: 1;
+      padding: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: #fff;
+      border: 1px solid var(--primary);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .payload-box {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      padding: 16px;
+      border-radius: 6px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .result-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      word-break: break-all;
+    }
+    .result-box.success { background: var(--success-bg); border: 1px solid var(--success-border); color: #166534; }
+    .result-box.error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .result-box.pending { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; }
+
+    .field-check { margin-top: 12px; }
+    .field-check h3 { font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 3px 0;
+    }
+    .check-item .dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .dot.set { background: #2c8c50; }
+    .dot.empty { background: #d4d7de; }
+    .dot.guid { background: #3b82f6; }
+
+    @media (max-width: 700px) {
+      .page-wrapper { grid-template-columns: 1fr; }
+      .debug-side { position: static; }
+      .row { flex-direction: column; gap: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-wrapper">
+
+  <!-- LEFT: FORM -->
+  <div class="form-side">
+    <div class="form-header">
+      <h1>FinApplication Webhook Test</h1>
+      <p>Test form for creating FinApplication records via Creatio webhook. Debug panel shows the exact payload.</p>
+    </div>
+
+    <div class="form-card">
+      <form id="testForm" onsubmit="submitTest(); return false;">
+
+        <div class="section-label">Contact Info</div>
+
+        <div class="row">
+          <div class="field">
+            <label>First Name <span class="req">*</span></label>
+            <input type="text" id="firstName" value="John" required />
+          </div>
+          <div class="field">
+            <label>Last Name <span class="req">*</span></label>
+            <input type="text" id="lastName" value="Ragsdale" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Contact GUID <span class="code">ContactId</span></label>
+          <input type="text" id="contactId" value="0ef8174f-aa01-4c72-b173-4215cad864d9" />
+        </div>
+
+        <div class="section-label">Product Info</div>
+
+        <div class="field">
+          <label>Product Category <span class="code">ProductCategoryId</span></label>
+          <select id="productCategory">
+            <option value="d40c5b75-fb22-4557-80ae-9719e2c61481">Deposit</option>
+            <option value="959c892e-b49a-40c4-829a-63199bd25351">Loan services</option>
+            <option value="800f9baa-049e-4d65-a232-a1ae0c289f81">Financing</option>
+            <option value="7b6e93a0-fb26-42fd-92b5-43a273aa42ed">Bank cards</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Product Type <span class="code">ProductTypeId</span></label>
+          <select id="productType">
+            <option value="800c53c3-b1d0-461e-b91d-4b78f1a995f1">Savings accounts</option>
+            <option value="2a28c611-8e18-41ec-82d5-3ff3e06da698">Checking accounts</option>
+            <option value="791b7779-13eb-497e-854a-a0f286f0403c">Auto loans</option>
+            <option value="67490dc0-dec4-4936-b40c-da4efd9cb57e">Personal and Consumer loans</option>
+            <option value="bc16275f-bb53-4f1a-be3e-66910dbf310a">Credit cards</option>
+            <option value="80c83db9-dcfa-43d3-aa58-c90420f3eab6">Mortgages and Real Estate loans</option>
+          </select>
+        </div>
+
+        <div class="section-label">Application Settings</div>
+
+        <div class="field">
+          <label>Status <span class="code">StatusId</span></label>
+          <select id="status">
+            <option value="adfeed22-daf5-44ac-a0e4-477892f5362b">New detail</option>
+            <option value="ddbc52bc-e014-4d73-92cb-9314b9e58da7">In progress</option>
+            <option value="a6a4dd53-1f77-4adc-b8e6-d7803197efcb">On verification</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Stage <span class="code">StageId</span></label>
+          <select id="stage">
+            <option value="a6a19c2f-2927-40d4-8124-519313fbaf71">Filling in the application form</option>
+            <option value="59aa17ff-ee74-4eca-8387-4f25f1e302d3">Product selection</option>
+            <option value="57a31c86-d84f-4afe-997d-1f2d035dbf34">Validation</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Source <span class="code">SourceId</span></label>
+          <select id="source">
+            <option value="3eb330b6-f36b-1410-4a93-1c6f65e16a07">Internet/Website</option>
+            <option value="7ebb22c0-f36b-1410-4b93-1c6f65e16a07">Advertising</option>
+            <option value="7e3721c6-f36b-1410-4b93-1c6f65e16a07">Recommendation/personal contact</option>
+          </select>
+        </div>
+
+        <div class="section-label">Notes</div>
+
+        <div class="field">
+          <label>Notes <span class="code">Notes</span></label>
+          <textarea id="notes">TEST: Webhook submission from HTML form. Savings account application for John Ragsdale. Verify all fields mapped correctly.</textarea>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">Send Webhook</button>
+
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" onclick="previewPayload()">Preview Payload</button>
+          <button type="button" class="btn-secondary" onclick="resetForm()">Reset</button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- RIGHT: DEBUG PANEL -->
+  <div class="debug-side">
+    <div class="debug-card">
+      <h2>Webhook Debug Panel</h2>
+
+      <div class="field-check" id="fieldCheck">
+        <h3>Field Mapping Status</h3>
+        <div id="fieldStatus">Click "Preview Payload" to check field mapping</div>
+      </div>
+
+      <h3 style="font-size:12px; font-weight:700; margin: 16px 0 8px;">Payload Preview</h3>
+      <div class="payload-box" id="payloadPreview">Submit or click "Preview Payload" to see the JSON that will be sent to Creatio.</div>
+
+      <div id="resultArea"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var WEBHOOK_URL = "https://webhooks.creatio.com/webhooks/5fac9a4e-5eec-4510-8f25-0f7b9e422f6a";
+
+function buildPayload() {
+  var first = document.getElementById("firstName").value.trim();
+  var last = document.getElementById("lastName").value.trim();
+
+  var payload = {
+    "EntityName": "FinApplication",
+    "Number": "WEB-" + Date.now().toString().slice(-8),
+    "ContactId": document.getElementById("contactId").value.trim(),
+    "ProductCategoryId": document.getElementById("productCategory").value,
+    "ProductTypeId": document.getElementById("productType").value,
+    "StatusId": document.getElementById("status").value,
+    "StageId": document.getElementById("stage").value,
+    "SourceId": document.getElementById("source").value,
+    "Notes": document.getElementById("notes").value.trim()
+  };
+
+  return payload;
+}
+
+function updateFieldStatus(payload) {
+  var fields = [
+    { key: "EntityName", label: "Entity Name" },
+    { key: "Number", label: "Number" },
+    { key: "ContactId", label: "Contact" },
+    { key: "ProductCategoryId", label: "Product Category" },
+    { key: "ProductTypeId", label: "Product Type" },
+    { key: "StatusId", label: "Status" },
+    { key: "StageId", label: "Stage" },
+    { key: "SourceId", label: "Source" },
+    { key: "Notes", label: "Notes" }
+  ];
+
+  var html = "";
+  fields.forEach(function(f) {
+    var val = payload[f.key] || "";
+    var isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}/.test(val);
+    var dotClass = val ? (isGuid ? "guid" : "set") : "empty";
+    var statusText = val ? (isGuid ? "GUID" : "text") : "empty";
+    html += '<div class="check-item">' +
+      '<span class="dot ' + dotClass + '"></span>' +
+      '<span>' + f.key + '</span>' +
+      '<span style="margin-left:auto;color:#5a5f6b;">' + statusText + '</span>' +
+      '</div>';
+  });
+
+  document.getElementById("fieldStatus").innerHTML = html;
+}
+
+function previewPayload() {
+  var payload = buildPayload();
+  document.getElementById("payloadPreview").textContent = JSON.stringify(payload, null, 2);
+  updateFieldStatus(payload);
+}
+
+function submitTest() {
+  var btn = document.getElementById("submitBtn");
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+
+  var payload = buildPayload();
+  document.getElementById("payloadPreview").textContent = JSON.stringify(payload, null, 2);
+  updateFieldStatus(payload);
+
+  showResult("pending", "Sending webhook to Creatio...");
+
+  fetch(WEBHOOK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  })
+  .then(function(response) {
+    return response.text().then(function(text) {
+      if (response.ok) {
+        showResult("success",
+          "Webhook accepted.\n" +
+          "Status: " + response.status + "\n" +
+          "Response: " + text + "\n\n" +
+          "Creatio processes webhooks every ~1 minute.\n" +
+          "Check Applications section shortly.\n\n" +
+          "VERIFY THESE FIELDS ON THE NEW RECORD:\n" +
+          "- Contact = John Ragsdale\n" +
+          "- Product category = " + document.getElementById("productCategory").selectedOptions[0].text + "\n" +
+          "- Product type = " + document.getElementById("productType").selectedOptions[0].text + "\n" +
+          "- Status = " + document.getElementById("status").selectedOptions[0].text + "\n" +
+          "- Stage = " + document.getElementById("stage").selectedOptions[0].text + "\n" +
+          "- Source = " + document.getElementById("source").selectedOptions[0].text + "\n" +
+          "- Notes = should contain test text"
+        );
+      } else {
+        showResult("error", "Error " + response.status + ":\n" + text);
+      }
+      btn.disabled = false;
+      btn.textContent = "Send Webhook";
+    });
+  })
+  .catch(function(err) {
+    showResult("error", "Network error: " + err.message);
+    btn.disabled = false;
+    btn.textContent = "Send Webhook";
+  });
+}
+
+function showResult(type, msg) {
+  document.getElementById("resultArea").innerHTML =
+    '<div class="result-box ' + type + '">' + msg.replace(/\n/g, "<br>") + '</div>';
+}
+
+function resetForm() {
+  document.getElementById("testForm").reset();
+  document.getElementById("contactId").value = "0ef8174f-aa01-4c72-b173-4215cad864d9";
+  document.getElementById("payloadPreview").textContent = "Submit or click \"Preview Payload\" to see the JSON.";
+  document.getElementById("fieldStatus").innerHTML = "Click \"Preview Payload\" to check field mapping";
+  document.getElementById("resultArea").innerHTML = "";
+}
+
+// Auto-preview on load
+window.addEventListener("load", previewPayload);
+</script>
+
+</body>
+</html>
